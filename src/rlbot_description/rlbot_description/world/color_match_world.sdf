@@ -1,0 +1,175 @@
+<?xml version="1.0" ?>
+<sdf version="1.9">
+  <world name="color_match_world">
+    <gravity>0 0 -9.81</gravity>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <light name="sun" type="directional">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.85 0.85 0.85 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.2 -1</direction>
+    </light>
+
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>20 20</size></plane>
+          </geometry>
+        </collision>
+        <visual name="visual">
+          <geometry>
+            <plane><normal>0 0 1</normal><size>20 20</size></plane>
+          </geometry>
+        </visual>
+      </link>
+    </model>
+
+    <model name="work_table">
+      <static>true</static>
+      <pose>0.45 0 0.375 0 0 0</pose>
+      <link name="table_link">
+        <collision name="collision">
+          <geometry><box><size>0.80 0.60 0.75</size></box></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><box><size>0.80 0.60 0.75</size></box></geometry>
+          <material>
+            <ambient>0.6 0.55 0.5 1</ambient>
+            <diffuse>0.6 0.55 0.5 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- Fixed overhead RGB camera, centred above the work table. -->
+    <model name="top_camera">
+      <static>true</static>
+      <!-- Gazebo cameras look along +X; +pi/2 about Y points +X downward. -->
+      <pose>0.20 0 1.55 0 0.80 0</pose>
+      <link name="top_camera_link">
+        <visual name="camera_body">
+          <geometry><box><size>0.05 0.06 0.04</size></box></geometry>
+          <material>
+            <ambient>0.03 0.03 0.03 1</ambient>
+            <diffuse>0.03 0.03 0.03 1</diffuse>
+          </material>
+        </visual>
+        <sensor name="top_camera" type="camera">
+          <always_on>true</always_on>
+          <update_rate>30</update_rate>
+          <visualize>true</visualize>
+          <topic>/top_camera/image_raw</topic>
+          <camera>
+            <camera_info_topic>/top_camera/camera_info</camera_info_topic>
+            <optical_frame_id>top_camera_optical_frame</optical_frame_id>
+            <horizontal_fov>1.20</horizontal_fov>
+            <image>
+              <width>640</width>
+              <height>480</height>
+              <format>R8G8B8</format>
+            </image>
+            <clip>
+              <near>0.05</near>
+              <far>5.0</far>
+            </clip>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+
+    <!--
+      Open-front 3x2 sorting rack. Its shelves and dividers have collision
+      geometry so cubes remain in a pocket after the gripper releases them.
+
+      Lower row: red, green, orange. Upper row: blue, black, pink.
+    -->
+    <model name="target_rack">
+      <static>true</static>
+      <pose>0.80 0 0.89 0 0 0</pose>
+      <link name="rack_link">
+        <!-- Back board -->
+        <collision name="back_collision">
+          <pose>0 0 0.045 0 0 0</pose>
+          <geometry><box><size>0.02 0.44 0.192</size></box></geometry>
+        </collision>
+        <visual name="back_visual">
+          <pose>0 0 0.045 0 0 0</pose>
+          <geometry><box><size>0.02 0.44 0.192</size></box></geometry>
+          <material><ambient>0.75 0.75 0.75 1</ambient><diffuse>0.75 0.75 0.75 1</diffuse></material>
+        </visual>
+
+        <!--
+          One episode target. Red is only the startup colour; the task
+          manager will replace this material with the selected cube colour.
+        -->
+        <visual name="target_color">
+          <pose>-0.011 0 0.045 0 0 0</pose>
+          <geometry><box><size>0.004 0.37 0.16</size></box></geometry>
+          <material>
+            <ambient>1 0.05 0.05 1</ambient>
+            <diffuse>1 0.05 0.05 1</diffuse>
+          </material>
+        </visual>
+
+        <!-- Four-sided frame around the single target pocket. -->
+        <collision name="frame_bottom_c">
+          <pose>-0.05 0 -0.045 0 0 0</pose>
+          <geometry><box><size>0.08 0.39 0.012</size></box></geometry>
+        </collision>
+        <collision name="frame_top_c">
+          <pose>-0.05 0 0.135 0 0 0</pose>
+          <geometry><box><size>0.08 0.39 0.012</size></box></geometry>
+        </collision>
+        <collision name="frame_left_c">
+          <pose>-0.05 -0.195 0.045 0 0 0</pose>
+          <geometry><box><size>0.08 0.012 0.192</size></box></geometry>
+        </collision>
+        <collision name="frame_right_c">
+          <pose>-0.05 0.195 0.045 0 0 0</pose>
+          <geometry><box><size>0.08 0.012 0.192</size></box></geometry>
+        </collision>
+
+        <visual name="frame_bottom_v">
+          <pose>-0.05 0 -0.045 0 0 0</pose>
+          <geometry><box><size>0.08 0.39 0.012</size></box></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.25 0.25 0.25 1</diffuse></material>
+        </visual>
+        <visual name="frame_top_v">
+          <pose>-0.05 0 0.135 0 0 0</pose>
+          <geometry><box><size>0.08 0.39 0.012</size></box></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.25 0.25 0.25 1</diffuse></material>
+        </visual>
+        <visual name="frame_left_v">
+          <pose>-0.05 -0.195 0.045 0 0 0</pose>
+          <geometry><box><size>0.08 0.012 0.192</size></box></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.25 0.25 0.25 1</diffuse></material>
+        </visual>
+        <visual name="frame_right_v">
+          <pose>-0.05 0.195 0.045 0 0 0</pose>
+          <geometry><box><size>0.08 0.012 0.192</size></box></geometry>
+          <material><ambient>0.25 0.25 0.25 1</ambient><diffuse>0.25 0.25 0.25 1</diffuse></material>
+        </visual>
+
+        
+      </link>
+    </model>
+
+    <!-- Six movable 4 cm cubes, one for each rack target. -->
+    <model name="cube_red_1"><pose>0.42 -0.17 0.772 0 0 0</pose><link name="cube"><inertial><mass>0.025</mass><inertia><ixx>0.00000667</ixx><iyy>0.00000667</iyy><izz>0.00000667</izz></inertia></inertial><collision name="c"><geometry><box><size>0.04 0.04 0.04</size></box></geometry></collision><visual name="v"><geometry><box><size>0.04 0.04 0.04</size></box></geometry><material><ambient>1 0.05 0.05 1</ambient><diffuse>1 0.05 0.05 1</diffuse></material></visual></link></model>
+    <model name="cube_blue_1"><pose>0.42 0 0.772 0 0 0</pose><link name="cube"><inertial><mass>0.025</mass><inertia><ixx>0.00000667</ixx><iyy>0.00000667</iyy><izz>0.00000667</izz></inertia></inertial><collision name="c"><geometry><box><size>0.04 0.04 0.04</size></box></geometry></collision><visual name="v"><geometry><box><size>0.04 0.04 0.04</size></box></geometry><material><ambient>0.05 0.1 1 1</ambient><diffuse>0.05 0.1 1 1</diffuse></material></visual></link></model>
+    <model name="cube_green_1"><pose>0.42 0.17 0.772 0 0 0</pose><link name="cube"><inertial><mass>0.025</mass><inertia><ixx>0.00000667</ixx><iyy>0.00000667</iyy><izz>0.00000667</izz></inertia></inertial><collision name="c"><geometry><box><size>0.04 0.04 0.04</size></box></geometry></collision><visual name="v"><geometry><box><size>0.04 0.04 0.04</size></box></geometry><material><ambient>0.05 1 0.05 1</ambient><diffuse>0.05 1 0.05 1</diffuse></material></visual></link></model>
+    <model name="cube_black"><pose>0.54 -0.17 0.772 0 0 0</pose><link name="cube"><inertial><mass>0.025</mass><inertia><ixx>0.00000667</ixx><iyy>0.00000667</iyy><izz>0.00000667</izz></inertia></inertial><collision name="c"><geometry><box><size>0.04 0.04 0.04</size></box></geometry></collision><visual name="v"><geometry><box><size>0.04 0.04 0.04</size></box></geometry><material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.02 0.02 0.02 1</diffuse></material></visual></link></model>
+    <model name="cube_orange"><pose>0.54 0 0.772 0 0 0</pose><link name="cube"><inertial><mass>0.025</mass><inertia><ixx>0.00000667</ixx><iyy>0.00000667</iyy><izz>0.00000667</izz></inertia></inertial><collision name="c"><geometry><box><size>0.04 0.04 0.04</size></box></geometry></collision><visual name="v"><geometry><box><size>0.04 0.04 0.04</size></box></geometry><material><ambient>1 0.35 0.02 1</ambient><diffuse>1 0.35 0.02 1</diffuse></material></visual></link></model>
+    <model name="cube_pink"><pose>0.54 0.17 0.772 0 0 0</pose><link name="cube"><inertial><mass>0.025</mass><inertia><ixx>0.00000667</ixx><iyy>0.00000667</iyy><izz>0.00000667</izz></inertia></inertial><collision name="c"><geometry><box><size>0.04 0.04 0.04</size></box></geometry></collision><visual name="v"><geometry><box><size>0.04 0.04 0.04</size></box></geometry><material><ambient>1 0.10 0.55 1</ambient><diffuse>1 0.10 0.55 1</diffuse></material></visual></link></model>
+  </world>
+</sdf>
